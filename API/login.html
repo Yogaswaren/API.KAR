@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Login - Bisnis</title>
+    <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
+    <link rel="stylesheet" href="template/bower_components/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="template/bower_components/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="template/bower_components/Ionicons/css/ionicons.min.css">
+    <link rel="stylesheet" href="template/dist/css/AdminLTE.min.css">
+    <link rel="stylesheet" href="template/dist/css/skins/_all-skins.min.css">
+    <link rel="stylesheet" href="/template/dist/css/custom.css?v=2">
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700,300italic,400italic,600italic">
+    <style>
+        body {
+            background-color: var(--dark-bg) !important;
+        }
+
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-box {
+            width: 380px;
+            max-width: 90%;
+        }
+
+        .alert {
+            margin-bottom: 20px;
+            border-radius: var(--border-radius-md) !important;
+            border: none !important;
+        }
+
+        .btn-loading .fa-spinner {
+            margin-right: 5px;
+        }
+        
+        .form-control {
+            background-color: rgba(15, 23, 42, 0.6) !important;
+            border: 1px solid var(--border-color) !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-container">
+        <div class="login-box">
+            <div class="text-center" style="margin-bottom: 30px;">
+                <h1 style="font-weight: 800; letter-spacing: 1px; background: linear-gradient(135deg, #60a5fa, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0; font-size: 32px;">Bisnis</h1>
+                <p class="text-muted" style="margin-top: 8px; font-size: 13.5px;">Sign in to access your dashboard</p>
+            </div>
+            
+            <div class="box box-default">
+                <div class="box-body" style="padding: 30px !important;">
+                    <div id="alert-area"></div>
+
+                    <form id="loginForm">
+                        <div class="form-group">
+                            <label for="email">Email</label>
+                            <input type="email" class="form-control" id="email" name="email"
+                                placeholder="Enter your email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="password">Password</label>
+                            <input type="password" class="form-control" id="password" name="password"
+                                placeholder="Enter your password" required>
+                        </div>
+                        <div class="form-group" style="margin-top: 25px;">
+                            <button type="submit" id="loginBtn" class="btn btn-primary btn-block">
+                                <span class="btn-text">Sign In</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="template/bower_components/jquery/dist/jquery.min.js"></script>
+    <script src="template/bower_components/bootstrap/dist/js/bootstrap.min.js"></script>
+    <script src="template/bower_components/fastclick/lib/fastclick.js"></script>
+    <script src="template/dist/js/adminlte.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            $("#loginForm").on('submit', function (e) {
+                e.preventDefault();
+
+                const email = $('#email').val().trim();
+                const password = $('#password').val();
+
+                if (!email) {
+                    showAlert('danger', 'Email wajib diisi');
+                    return;
+                }
+
+                if (!password) {
+                    showAlert('danger', 'Password wajib diisi');
+                    return;
+                }
+
+                if (password.length < 6) {
+                    showAlert('danger', 'Password minimal 6 karakter');
+                    return;
+                }
+
+                handleLogin(email, password);
+            });
+
+            function handleLogin(email, password) {
+                const $btn = $('#loginBtn');
+                const $btnText = $('.btn-text');
+
+                $btn.prop('disabled', true).addClass('btn-loading');
+                $btnText.html('<i class="fa fa-spinner fa-spin"></i> Logging in...');
+                $('#alert-area').empty();
+
+                $.ajax({
+                    url: 'api/index.php',
+                    type: 'POST',
+                    data: {
+                        email: email,
+                        password: password
+                    },
+                    dataType: 'json',
+                    success: function (response) {
+                        if (response.success) {
+                            showAlert('success', response.message || 'Login berhasil!');
+
+                            // Simpan ke localStorage
+                            localStorage.setItem('sinkarkes_logged_in', 'true');
+                            localStorage.setItem('sinkarkes_user_name', response.name);
+
+                            setTimeout(function () {
+                                window.location.href = 'dashboard.php';
+                            }, 1000);
+                        } else {
+                            showAlert('danger', response.message || 'Login gagal!');
+                        }
+                    },
+                    error: function (xhr) {
+                        let errorMessage = 'Terjadi kesalahan pada server';
+
+                        try {
+                            const response = xhr.responseJSON;
+                            if (response && response.message) {
+                                errorMessage = response.message;
+                            } else if (xhr.status === 401) {
+                                errorMessage = 'Email atau password salah';
+                            } else if (xhr.status === 400) {
+                                errorMessage = 'Data yang dimasukkan tidak valid';
+                            } else if (xhr.status === 404) {
+                                errorMessage = 'API endpoint tidak ditemukan';
+                            }
+                        } catch (e) {
+                            console.error('Parse error:', e);
+                        }
+
+                        showAlert('danger', errorMessage);
+                    },
+                    complete: function () {
+                        $btn.prop('disabled', false).removeClass('btn-loading');
+                        $btnText.html('Sign In');
+                    }
+                });
+            }
+
+            function showAlert(type, message) {
+                const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+                const iconClass = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle';
+
+                const alertHtml = `
+                    <div class="alert ${alertClass} alert-dismissible">
+                        <button type="button" class="close" data-dismiss="alert">&times;</button>
+                        <i class="fa ${iconClass}"></i> ${message}
+                    </div>
+                `;
+
+                $('#alert-area').html(alertHtml);
+
+                if (type === 'success') {
+                    setTimeout(function () {
+                        $('.alert').fadeOut();
+                    }, 3000);
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,5 @@
+[31-Oct-2025 11:41:52 UTC] PHP Warning:  require_once(/home/sinkarke/public_html/api/v1/get/../../includes/db.php): Failed to open stream: No such file or directory in /home/sinkarke/public_html/api/v1/get/certificate.php on line 21
+[31-Oct-2025 11:41:52 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/sinkarke/public_html/api/v1/get/../../includes/db.php' (include_path='.:/opt/alt/php82/usr/share/pear:/opt/alt/php82/usr/share/php:/usr/share/pear:/usr/share/php') in /home/sinkarke/public_html/api/v1/get/certificate.php:21
+Stack trace:
+#0 {main}
+  thrown in /home/sinkarke/public_html/api/v1/get/certificate.php on line 21
